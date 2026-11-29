@@ -1,0 +1,384 @@
+{
+  "label": "recorded from real local runs",
+  "recorded_at": "2026-11-29",
+  "hardware_note": "WSL2 Ubuntu, NVIDIA GeForce RTX 3060 12GB",
+  "model_digests": {
+    "qwen3:4b": "359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7",
+    "nomic-embed-text": "0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
+  },
+  "chat_model": "qwen3:4b",
+  "embed_model": "nomic-embed-text",
+  "ollama_host": "http://127.0.0.1:11434",
+  "traces": [
+    {
+      "id": "sla-credit",
+      "title": "SLA credit",
+      "blurb": "Issue a Business-plan credit for the March incident.",
+      "request": "ACME-123 had 144 minutes of downtime in March 2026. What SLA credit should we issue?",
+      "hybrid": false,
+      "origin": "recorded",
+      "models": {
+        "classify": [
+          "qwen3:4b",
+          "local"
+        ],
+        "grade": [
+          "qwen3:4b",
+          "local"
+        ],
+        "reason": [
+          "qwen3:4b",
+          "local"
+        ],
+        "propose": [
+          "qwen3:4b",
+          "local"
+        ]
+      },
+      "tokens": {
+        "classify": [
+          2492,
+          58
+        ],
+        "grade": [
+          3154,
+          328
+        ],
+        "reason": [
+          1100,
+          4095
+        ],
+        "propose": [
+          3462,
+          158
+        ]
+      },
+      "embed": {
+        "model": "nomic-embed-text",
+        "provider": "local",
+        "input_tokens": 2130
+      },
+      "delays_ms": {
+        "classify": 28954,
+        "retrieve": 24172,
+        "grade": 42576,
+        "reason": 50167,
+        "propose": 43265,
+        "execute": 1,
+        "respond": 32627
+      },
+      "retrieval": [
+        {
+          "id": "sla-credits",
+          "score": 0.767
+        },
+        {
+          "id": "security-incidents",
+          "score": 0.707
+        },
+        {
+          "id": "uptime-2026-03",
+          "score": 0.668
+        },
+        {
+          "id": "refunds",
+          "score": 0.666
+        },
+        {
+          "id": "status-page",
+          "score": 0.619
+        }
+      ],
+      "llm": {
+        "classify": "{\n  \"intent\": \"sla_credit\",\n  \"workspace_id\": \"ACME-123\",\n  \"summary\": \"Request for SLA credit due to 144 minutes of downtime for ACME-123 in March 2026.\"\n}",
+        "grade": "{\"grades\": [{\"id\": \"sla-credits\", \"relevant\": true, \"reason\": \"This chunk states the SLA credit policy, including the bands for availability and the conditions for credits, which are needed to calculate the credit for ACME-123.\"}, {\"id\": \"security-incidents\", \"relevant\": false, \"reason\": \"This chunk discusses security incidents and states that security notices are not SLA credits, but the downtime in question (144 minutes) is not a security incident (as per the uptime note) and we have the uptime note that provides the measured downtime. Therefore, this chunk is not needed to decide the credit.\"}, {\"id\": \"uptime-2026-03\", \"relevant\": true, \"reason\": \"This chunk provides the uptime note for March 2026, confirming that ACME-123 had 144 minutes of downtime and an availability of 99.677%, which is needed to determine the credit band.\"}, {\"id\": \"refunds\", \"relevant\": false, \"reason\": \"This chunk describes refund policies, which are unrelated to SLA credits. The request is about SLA credits, not refunds.\"}, {\"id\": \"status-page\", \"relevant\": false, \"reason\": \"This chunk states that the status page is informational and that credits require the uptime note and the SLA policy, but we already have the uptime note (chunk 3) and the SLA policy (chunk 1), so this chunk is not needed to decide the credit.\"}]}",
+        "reason": "ACME-123 had 144 minutes of downtime. The availability was 99.677 percent, so a 10 percent credit applies.",
+        "propose": "{\n  \"tool\": \"decline_request\",\n  \"payload\": {\n    \"workspace_id\": \"ACME-123\",\n    \"reason\": \"Insufficient evidence to compute the credit amount (monthly fee not provided in chunks)\"\n  },\n  \"citations\": [\n    \"sla-credits\",\n    \"uptime-2026-03\"\n  ],\n  \"rationale\": \"ACME-123 had 144 minutes of downtime in March 2026 (99.677% availability) which qualifies for a 10% credit. However, the monthly fee for ACME-123 is not provided in the chunks, so we cannot compute the dollar amount. Therefore, we decline.\"\n}"
+      },
+      "provenance": {
+        "decision": {
+          "action": "approve"
+        }
+      }
+    },
+    {
+      "id": "account-deletion",
+      "title": "Account deletion",
+      "blurb": "Schedule the 30 day grace period. Do not purge yet.",
+      "request": "The owner of HARBOR-88 asked to delete the workspace and all documents. What should we schedule?",
+      "hybrid": false,
+      "origin": "recorded",
+      "models": {
+        "classify": [
+          "qwen3:4b",
+          "local"
+        ],
+        "grade": [
+          "qwen3:4b",
+          "local"
+        ],
+        "reason": [
+          "qwen3:4b",
+          "local"
+        ],
+        "propose": [
+          "qwen3:4b",
+          "local"
+        ]
+      },
+      "tokens": {
+        "classify": [
+          525,
+          50
+        ],
+        "grade": [
+          3640,
+          267
+        ],
+        "reason": [
+          1016,
+          3703
+        ],
+        "propose": [
+          3297,
+          142
+        ]
+      },
+      "embed": {
+        "model": "nomic-embed-text",
+        "provider": "local",
+        "input_tokens": 24
+      },
+      "delays_ms": {
+        "classify": 5344,
+        "retrieve": 16,
+        "grade": 36205,
+        "reason": 45322,
+        "propose": 28572,
+        "execute": 1,
+        "respond": 19158
+      },
+      "retrieval": [
+        {
+          "id": "account-deletion",
+          "score": 0.717
+        },
+        {
+          "id": "acceptable-use",
+          "score": 0.679
+        },
+        {
+          "id": "workspace-directory",
+          "score": 0.639
+        },
+        {
+          "id": "retention",
+          "score": 0.611
+        },
+        {
+          "id": "data-export",
+          "score": 0.602
+        }
+      ],
+      "llm": {
+        "classify": "{\n  \"intent\": \"account_deletion\",\n  \"workspace_id\": \"HARBOR-88\",\n  \"summary\": \"The owner of workspace HARBOR-88 requested deletion of the workspace and all associated documents.\"\n}",
+        "grade": "{\"grades\": [{\"id\": \"account-deletion\", \"relevant\": true, \"reason\": \"This chunk specifies the purge date (20 May 2026) for HARBOR-88 deletion after a 30-day grace period starting 20 April 2026, which is the schedule needed to answer the request.\"}, {\"id\": \"acceptable-use\", \"relevant\": false, \"reason\": \"This chunk describes acceptable use and suspension but does not provide a schedule for the deletion purge. The 30-day grace period is already covered by the account deletion policy.\"}, {\"id\": \"workspace-directory\", \"relevant\": false, \"reason\": \"This chunk lists workspaces and confirms HARBOR-88's request date, but the purge schedule (20 May 2026) is already provided in the account deletion chunk.\"}, {\"id\": \"retention\", \"relevant\": false, \"reason\": \"This chunk describes retention policies but does not provide a schedule for the purge of the workspace. The purge schedule is already defined in the account deletion policy.\"}, {\"id\": \"data-export\", \"relevant\": false, \"reason\": \"This chunk describes data export functionality but does not provide a schedule for the purge of the workspace.\"}]}",
+        "reason": "The purge for HARBOR-88 is scheduled for 20 May 2026 after a 30-day grace period.",
+        "propose": "{\n  \"tool\": \"schedule_account_deletion\",\n  \"payload\": {\n    \"workspace_id\": \"HARBOR-88\",\n    \"grace_days\": 30,\n    \"reason\": \"Owner requested deletion on 20 April 2026\"\n  },\n  \"citations\": [\n    \"account-deletion\"\n  ],\n  \"rationale\": \"The account-deletion chunk confirms a 30-day grace period for deletion requests. HARBOR-88 was requested on 20 April 2026 (today), so purge is scheduled for 20 May 2026 with 30 days grace period.\"\n}"
+      },
+      "provenance": {
+        "decision": {
+          "action": "edit",
+          "payload": {
+            "workspace_id": "HARBOR-88",
+            "grace_days": 45,
+            "reason": "Owner requested deletion on 20 April 2026"
+          }
+        }
+      }
+    },
+    {
+      "id": "refund-window",
+      "title": "Refund refusal",
+      "blurb": "The annual charge is outside the 14 day window.",
+      "request": "Can we refund the annual Team plan for PINE-14? The charge was 40 days ago.",
+      "hybrid": false,
+      "origin": "recorded",
+      "models": {
+        "classify": [
+          "qwen3:4b",
+          "local"
+        ],
+        "grade": [
+          "qwen3:4b",
+          "local"
+        ],
+        "reason": [
+          "qwen3:4b",
+          "local"
+        ],
+        "propose": [
+          "qwen3:4b",
+          "local"
+        ]
+      },
+      "tokens": {
+        "classify": [
+          1031,
+          53
+        ],
+        "grade": [
+          3197,
+          255
+        ],
+        "reason": [
+          1261,
+          2606
+        ],
+        "propose": [
+          2339,
+          162
+        ]
+      },
+      "embed": {
+        "model": "nomic-embed-text",
+        "provider": "local",
+        "input_tokens": 22
+      },
+      "delays_ms": {
+        "classify": 11198,
+        "retrieve": 15,
+        "grade": 27655,
+        "reason": 31854,
+        "propose": 13822,
+        "execute": 380,
+        "respond": 1
+      },
+      "retrieval": [
+        {
+          "id": "refunds",
+          "score": 0.828
+        },
+        {
+          "id": "uptime-2026-03",
+          "score": 0.605
+        },
+        {
+          "id": "plan-changes",
+          "score": 0.573
+        },
+        {
+          "id": "sla-credits",
+          "score": 0.568
+        },
+        {
+          "id": "seat-billing",
+          "score": 0.56
+        }
+      ],
+      "llm": {
+        "classify": "{\n  \"intent\": \"refund\",\n  \"workspace_id\": \"PINE-14\",\n  \"summary\": \"Requesting a refund for the annual Team plan for workspace PINE-14, which was charged 40 days ago.\"\n}",
+        "grade": "{\"grades\": [{\"id\": \"refunds\", \"relevant\": true, \"reason\": \"The refund policy states that for annual plans, a full refund is available within 14 days of the charge. The charge for PINE-14 was 40 days ago (11 March 2026), which is outside the 14-day window, so no refund is possible.\"}, {\"id\": \"uptime-2026-03\", \"relevant\": false, \"reason\": \"This chunk describes an uptime incident for a Business workspace (ACME-123) in March 2026 and is not relevant to the refund request for a Team plan.\"}, {\"id\": \"plan-changes\", \"relevant\": false, \"reason\": \"This chunk describes plan changes and their billing implications but does not address refunds for existing charges.\"}, {\"id\": \"sla-credits\", \"relevant\": false, \"reason\": \"This chunk is about SLA credits for Business workspaces and does not apply to Team plans.\"}, {\"id\": \"seat-billing\", \"relevant\": false, \"reason\": \"This chunk describes seat billing and adjustments but does not address refunds for the initial charge.\"}]}",
+        "reason": "The refund window for annual plans is 14 days. The charge for PINE-14 is 40 days old. Refund not available.",
+        "propose": "{\n  \"tool\": \"decline_request\",\n  \"payload\": {\n    \"workspace_id\": \"PINE-14\",\n    \"reason\": \"Refund window for annual plans is 14 days, but the charge for PINE-14 is 40 days old (charged on 11 March 2026) which is outside the 14-day window.\"\n  },\n  \"citations\": [\n    \"refunds\"\n  ],\n  \"rationale\": \"The refund window for annual plans is 14 days. The charge for PINE-14 was 40 days ago (as of 20 April 2026) which is outside the 14-day window. Therefore, a refund is not available.\"\n}"
+      },
+      "provenance": {
+        "decision": {
+          "action": "reject",
+          "reason": "Recorded rejection. The proposal was not executed."
+        }
+      }
+    },
+    {
+      "id": "plan-upgrade",
+      "title": "Plan upgrade",
+      "blurb": "Move NORTH-7 from Starter to Business with 6 seats.",
+      "request": "Upgrade NORTH-7 from Starter to Business with 6 seats, effective today.",
+      "hybrid": false,
+      "origin": "recorded",
+      "models": {
+        "classify": [
+          "qwen3:4b",
+          "local"
+        ],
+        "grade": [
+          "qwen3:4b",
+          "local"
+        ],
+        "reason": [
+          "qwen3:4b",
+          "local"
+        ],
+        "propose": [
+          "qwen3:4b",
+          "local"
+        ]
+      },
+      "tokens": {
+        "classify": [
+          731,
+          46
+        ],
+        "grade": [
+          2050,
+          291
+        ],
+        "reason": [
+          1221,
+          4189
+        ],
+        "propose": [
+          2534,
+          163
+        ]
+      },
+      "embed": {
+        "model": "nomic-embed-text",
+        "provider": "local",
+        "input_tokens": 17
+      },
+      "delays_ms": {
+        "classify": 7717,
+        "retrieve": 16,
+        "grade": 65723,
+        "reason": 51689,
+        "propose": 16331,
+        "execute": 1,
+        "respond": 11863
+      },
+      "retrieval": [
+        {
+          "id": "plan-changes",
+          "score": 0.806
+        },
+        {
+          "id": "seat-billing",
+          "score": 0.639
+        },
+        {
+          "id": "support-hours",
+          "score": 0.545
+        },
+        {
+          "id": "workspace-directory",
+          "score": 0.535
+        },
+        {
+          "id": "uptime-2026-03",
+          "score": 0.534
+        }
+      ],
+      "llm": {
+        "classify": "{\n  \"intent\": \"plan_change\",\n  \"workspace_id\": \"NORTH-7\",\n  \"summary\": \"Upgrading workspace NORTH-7 from Starter to Business plan with 6 seats, effective today.\"\n}",
+        "grade": "{\n  \"plan-changes\": {\n    \"relevant\": true,\n    \"reason\": \"This chunk states that Business plans require at least 5 seats and that upgrades take effect the same day. This is critical for determining if the upgrade (to 6 seats) meets the minimum seat requirement and is effective today.\"\n  },\n  \"seat-billing\": {\n    \"relevant\": false,\n    \"reason\": \"This chunk discusses seat billing rules (e.g., no dropping below plan minimum, pending invites counting toward seats), but the upgrade is from Starter (4 seats) to Business (6 seats), which does not involve dropping below the minimum or pending invites. The decision about whether the upgrade is allowed and effective today does not depend on seat billing rules.\"\n  },\n  \"support-hours\": {\n    \"relevant\": true,\n    \"reason\": \"This chunk states that plan changes must be handled by the operator, not support. Since the request is for the operator to perform the upgrade, this chunk confirms that the operator can handle the change, which is necessary for the upgrade to be effective today.\"\n  },\n  \"workspace-directory\": {\n    \"relevant\": true,\n    \"reason\": \"This chunk confirms that NORTH-7 exists as a workspace on Starter (the current plan). This is essential to verify that the workspace is valid and can be upgraded, as the problem specifies upgrading NORTH-7 from Starter to Business.\"\n  }\n}",
+        "reason": "NORTH-7 has 4 seats and requested 6 seats for Business on 20 April 2026. The Business plan requires at least 5 seats and includes up to 25 seats at a monthly fee of 400 USD.",
+        "propose": "{\n  \"tool\": \"change_plan\",\n  \"payload\": {\n    \"workspace_id\": \"NORTH-7\",\n    \"plan\": \"business\",\n    \"seats\": 6,\n    \"effective\": \"2026-04-20\",\n    \"reason\": \"Upgrade from Starter to Business with 6 seats\"\n  },\n  \"citations\": [\n    \"plan-changes\",\n    \"workspace-directory\"\n  ],\n  \"rationale\": \"NORTH-7 is currently in Starter with 4 seats and has requested a move to Business with 6 seats on 20 April 2026. The Business plan requires at least 5 seats, and the request meets this minimum. The change is allowed immediately as per the plan changes documentation.\"\n}"
+      },
+      "provenance": {
+        "decision": {
+          "action": "approve"
+        }
+      }
+    }
+  ]
+}
