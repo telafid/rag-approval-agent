@@ -18,6 +18,7 @@ export function App() {
   const [run, setRun] = useState<RunState>(initialState);
   const [deciding, setDeciding] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [cited, setCited] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -88,15 +89,22 @@ export function App() {
     }
   }
 
+  function onStop() {
+    abortRef.current?.abort();
+    setRun((current) => ({ ...initialState(), request: current.request }));
+    setDeciding(false);
+  }
+
   const mode = run.mode ?? config?.mode ?? "demo";
-  const running = run.status === "running" || run.status === "awaiting_approval";
+  const streaming = run.status === "running";
+  const waiting = run.status === "awaiting_approval";
+  const running = streaming || waiting;
   const selected = examples.find((item) => item.id === exampleId);
 
   return (
-    <div className="app">
+    <div className={waiting ? "app is-waiting" : "app"}>
       <header className="top">
         <div className="brand">
-          <p className="brand-kicker">AI engineering</p>
           <h1>Telafid</h1>
         </div>
         <p className="lede">
@@ -144,9 +152,17 @@ export function App() {
               if (event.key === "Enter") void onRun();
             }}
           />
-          <button type="button" className="primary" data-testid="run-button" disabled={running || request.trim().length < 3} onClick={() => void onRun()}>
-            {run.status === "awaiting_approval" ? "Waiting" : running ? "Running" : "Run"}
-          </button>
+          {streaming ? (
+            <button type="button" className="stop" data-testid="run-button" onClick={onStop}>
+              Stop
+            </button>
+          ) : waiting ? (
+            <p className="turn-flag" data-testid="run-button">Your turn</p>
+          ) : (
+            <button type="button" className="primary" data-testid="run-button" disabled={request.trim().length < 3} onClick={() => void onRun()}>
+              Run
+            </button>
+          )}
         </div>
         {(bootError || run.error || run.warning) && (
           <p className={run.error || bootError ? "banner bad" : "banner"} role="status">
@@ -174,17 +190,14 @@ export function App() {
 
       <section className="graph-panel panel">
         <header className="panel-head">
-          <div>
-            <p className="kicker">Agent graph</p>
-            <h2>Where the run is</h2>
-          </div>
-          <p className="panel-stat">{labelFor(run.status)}</p>
+          <h2>Where the run is</h2>
+          <p className="panel-stat" role="status">{labelFor(run.status)}</p>
         </header>
         <GraphView nodes={run.nodes} models={displayModels(run, config)} />
       </section>
 
       <div className="bottom">
-        <ChunksPanel chunks={run.chunks} />
+        <ChunksPanel chunks={run.chunks} cited={cited} />
         <div className="stack">
           <Timeline steps={run.steps} />
           <UsagePanel usages={run.usages} config={config} />
@@ -194,6 +207,7 @@ export function App() {
           busy={deciding}
           formError={formError}
           onDecide={(action, payload, reason) => void onDecide(action, payload, reason)}
+          onCite={setCited}
         />
       </div>
     </div>
@@ -207,7 +221,7 @@ function labelFor(status: RunState["status"]): string {
     case "running":
       return "Running";
     case "awaiting_approval":
-      return "Waiting for approval";
+      return "Your turn";
     case "finished":
       return "Finished";
     case "rejected":

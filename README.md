@@ -72,7 +72,9 @@ npm run dev
 
 The Vite server is [http://127.0.0.1:5173](http://127.0.0.1:5173) and proxies `/api` to port 8000.
 
-Agent workflows from [pstack](https://github.com/cursor/plugins/tree/main/pstack) 0.15.48 are vendored under `.cursor/skills/` (MIT, Lauren Tan). The source commit is in `.cursor/skills/PSTACK_VERSION`. Project agents live in `.cursor/agents/`. `/setup-pstack` still writes each developer's model choices to `~/.cursor/rules/pstack-models.mdc`, which is not part of this repo.
+The board is a daylight review desk: Public Sans, a magenta correction line on the value you are about to write, and the checkpoint taking the first column while a decision is open. The discarded dark-card screens are in `docs/before/`.
+
+Agent workflows from [pstack](https://github.com/cursor/plugins/tree/main/pstack) 0.15.48 (MIT, Lauren Tan, commit in `.cursor/skills/PSTACK_VERSION`) and [Impeccable](https://github.com/pbakaus/impeccable) 4.12.0 (Apache-2.0, Paul Bakaus, commit in `.cursor/skills/IMPECCABLE_VERSION`) live under `.cursor/skills/`. `/setup-pstack` still writes each developer's model choices to `~/.cursor/rules/pstack-models.mdc`, which is not part of this repo.
 
 `DEMO_MODE=auto` (the default outside Compose) probes `GET $OLLAMA_HOST/api/tags`. If that fails, the process serves the recorded traces. `DEMO_MODE=1` forces the replay. `DEMO_MODE=0` forces a live run and fails with a clear error when Ollama is down.
 

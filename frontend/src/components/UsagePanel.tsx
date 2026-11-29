@@ -23,10 +23,7 @@ export function UsagePanel({ usages, config }: { usages: Usage[]; config: Public
   return (
     <section className="panel usage" data-testid="usage">
       <header className="panel-head">
-        <div>
-          <p className="kicker">Tokens</p>
-          <h2>{formatTokens(totalTokens(usages))}</h2>
-        </div>
+        <h2>Tokens · {formatTokens(totalTokens(usages))}</h2>
         <p className="panel-stat">{formatCost(totalCost(usages), cloud ? "cloud" : "local")}</p>
       </header>
       <p className="rate">

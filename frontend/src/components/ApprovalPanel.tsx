@@ -16,16 +16,27 @@ const LABELS: Record<string, string> = {
   include_versions: "Include versions",
 };
 
+const TOOLS: Record<string, string> = {
+  issue_sla_credit: "Issue an SLA credit",
+  issue_refund: "Issue a refund",
+  schedule_account_deletion: "Schedule account deletion",
+  change_plan: "Change the plan",
+  create_export: "Create an export",
+  decline_request: "Decline the request",
+};
+
 export function ApprovalPanel({
   state,
   busy,
   formError,
   onDecide,
+  onCite,
 }: {
   state: RunState;
   busy: boolean;
   formError: string | null;
   onDecide: (action: "approve" | "edit" | "reject", payload?: Proposal["payload"], reason?: string) => void;
+  onCite: (id: string) => void;
 }) {
   const proposal = state.proposal;
   const [draft, setDraft] = useState<Proposal["payload"]>({});
@@ -38,18 +49,15 @@ export function ApprovalPanel({
   }, [proposal]);
 
   const dirty = proposal ? !payloadsEqual(proposal.payload, draft) : false;
+  const invalid = Object.values(draft).some((value) => typeof value === "number" && !Number.isFinite(value));
   const panelState = waiting ? "waiting" : state.response ? "done" : "idle";
+  const recorded = state.status === "rejected" ? "Rejected" : "Recorded";
 
   return (
     <section className={`panel approval is-${panelState}`} data-testid="approval-panel" data-state={panelState}>
       <header className="panel-head">
-        <div>
-          <p className="kicker">Human checkpoint</p>
-          <h2>{waiting ? "Approve the action" : "Decision"}</h2>
-        </div>
-        {proposal && (
-          <span className={proposal.side_effect ? "pill warn" : "pill"}>{proposal.tool}</span>
-        )}
+        <h2>{waiting ? "Your turn" : "Decision"}</h2>
+        {proposal && <p className="panel-stat">{TOOLS[proposal.tool] ?? proposal.tool}</p>}
       </header>
       {!proposal && (
         <p className="empty">
@@ -59,54 +67,76 @@ export function ApprovalPanel({
       {proposal && (
         <>
           {proposal.rewritten && (
-            <p className="banner">Guardrail rewrote this into a refusal. The original tool call was not grounded.</p>
+            <p className="banner refusal">
+              The guardrail refused the original tool call. Approving records that refusal. It does not run the side effect.
+            </p>
           )}
           <p className="rationale">{proposal.rationale}</p>
           <div className="citations">
             {proposal.citations.map((id) => (
-              <span key={id}>{id}</span>
+              <button key={id} type="button" className="cite" onClick={() => onCite(id)}>
+                {id}
+              </button>
             ))}
-            {proposal.citations.length === 0 && <span>no citation</span>}
+            {proposal.citations.length === 0 && <span className="cite missing">No citation</span>}
           </div>
           <form
             className="payload"
             onSubmit={(event) => {
               event.preventDefault();
-              if (!waiting) return;
+              if (!waiting || invalid) return;
               if (dirty) onDecide("edit", draft);
               else onDecide("approve");
             }}
           >
-            {Object.entries(draft).map(([key, value]) => (
-              <label key={key}>
-                <span>{LABELS[key] ?? key}</span>
-                {typeof value === "boolean" ? (
-                  <input
-                    type="checkbox"
-                    checked={value}
-                    disabled={!waiting || busy}
-                    onChange={(event) => setDraft({ ...draft, [key]: event.target.checked })}
-                  />
-                ) : (
-                  <input
-                    type={typeof value === "number" ? "number" : "text"}
-                    value={String(value)}
-                    disabled={!waiting || busy}
-                    onChange={(event) => {
-                      const next = typeof value === "number" ? Number(event.target.value) : event.target.value;
-                      setDraft({ ...draft, [key]: next });
-                    }}
-                  />
-                )}
-              </label>
-            ))}
+            {Object.entries(draft).map(([key, value]) => {
+              const proposed = proposal.payload[key];
+              const changed = proposed !== value;
+              return (
+                <label key={key}>
+                  <span>{LABELS[key] ?? key}</span>
+                  {typeof value === "boolean" ? (
+                    <input
+                      type="checkbox"
+                      checked={value}
+                      disabled={!waiting || busy}
+                      onChange={(event) => setDraft({ ...draft, [key]: event.target.checked })}
+                    />
+                  ) : (
+                    <input
+                      type={typeof proposed === "number" ? "number" : "text"}
+                      value={Number.isNaN(value) ? "" : String(value)}
+                      min={typeof proposed === "number" ? 0 : undefined}
+                      disabled={!waiting || busy}
+                      onChange={(event) => {
+                        if (typeof proposed === "number") {
+                          const raw = event.target.value;
+                          setDraft({ ...draft, [key]: raw === "" ? Number.NaN : Number(raw) });
+                          return;
+                        }
+                        setDraft({ ...draft, [key]: event.target.value });
+                      }}
+                    />
+                  )}
+                  {changed && <span className="overprint">Proposed {formatProposed(proposed)}</span>}
+                </label>
+              );
+            })}
             {waiting && (
               <div className="decision-row">
-                <button type="submit" className="primary" disabled={busy} data-testid="approve">
-                  {dirty ? "Approve edited action" : "Approve"}
+                <button type="submit" className="primary" disabled={busy || invalid} data-testid="approve">
+                  {proposal.rewritten ? "Record the refusal" : dirty ? "Approve edited action" : "Approve"}
+                </button>
+                <button
+                  type="button"
+                  className="ghost revert"
+                  disabled={!dirty || busy}
+                  onClick={() => setDraft({ ...proposal.payload })}
+                >
+                  Restore proposal
                 </button>
                 <label className="reject-inline">
-                  <span>Or reject with a reason</span>
+                  <span>Reject with a reason</span>
                   <input
                     value={rejectReason}
                     onChange={(event) => setRejectReason(event.target.value)}
@@ -132,8 +162,8 @@ export function ApprovalPanel({
           </form>
           {formError && <p className="form-error">{formError}</p>}
           {state.response && (
-            <div className="final-note" data-testid="final-note">
-              <p className="kicker">{state.status === "rejected" ? "Rejected" : "Recorded"}</p>
+            <div className={`final-note is-${state.status === "rejected" ? "rejected" : "recorded"}`} data-testid="final-note">
+              <h3>{recorded}</h3>
               <p>{state.response}</p>
             </div>
           )}
@@ -141,4 +171,9 @@ export function ApprovalPanel({
       )}
     </section>
   );
+}
+
+function formatProposed(value: string | number | boolean): string {
+  if (typeof value === "boolean") return value ? "yes" : "no";
+  return String(value);
 }

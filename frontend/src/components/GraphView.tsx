@@ -27,12 +27,12 @@ function AgentNode({ data }: NodeProps<AgentNodeType>) {
     <div className={`agent-node is-${data.status}`} data-testid={`node-${data.nodeId}`} data-status={data.status}>
       {data.nodeId !== "classify" && <Handle type="target" position={Position.Left} />}
       <div className="agent-node-top">
-        <span className="dot" />
         <span className="idx">{data.index}</span>
         <span className="hint">{data.hint}</span>
       </div>
       <div className="agent-node-label">{data.label}</div>
       <div className="agent-node-meta">{data.meta}</div>
+      <span className="mark" aria-hidden="true" />
       {data.nodeId !== "respond" && <Handle type="source" position={Position.Right} />}
     </div>
   );
@@ -58,15 +58,15 @@ export function GraphView({
       PIPELINE.map((spec, index) => {
         const state = nodes[spec.id];
         let meta = shortModel(models[spec.id]?.model);
-        if (state.status === "waiting") meta = "Needs you";
+        if (state.status === "waiting") meta = "Your turn";
         else if (state.status === "skipped") meta = "Skipped";
         else if (state.status === "done" && state.latencyMs != null) {
-          meta = `${state.latencyMs} ms · ${shortModel(models[spec.id]?.model)}`;
+          meta = `${state.latencyMs} ms`;
         }
         return {
           id: spec.id,
           type: "agent",
-          position: { x: index * 168, y: 28 },
+          position: { x: index * 176, y: 18 },
           data: {
             nodeId: spec.id,
             index: String(index + 1).padStart(2, "0"),
@@ -83,9 +83,9 @@ export function GraphView({
     [models, nodes],
   );
 
-  const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 1180px)").matches);
+  const [narrow, setNarrow] = useState(() => window.matchMedia("(max-width: 1100px)").matches);
   useEffect(() => {
-    const query = window.matchMedia("(max-width: 1180px)");
+    const query = window.matchMedia("(max-width: 1100px)");
     const onChange = () => setNarrow(query.matches);
     query.addEventListener("change", onChange);
     return () => query.removeEventListener("change", onChange);
@@ -104,7 +104,7 @@ export function GraphView({
           target,
           animated: hot,
           style: {
-            stroke: hot ? "#e2a85c" : done ? "#9cbf7e" : "#3c4a40",
+            stroke: hot ? "#9d1468" : done ? "#0e6a42" : "#8aa0a8",
             strokeWidth: hot ? 2 : 1.4,
           },
         };
@@ -132,7 +132,7 @@ export function GraphView({
         zoomOnDoubleClick={false}
         proOptions={{ hideAttribution: false }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={18} size={1.1} color="rgba(226,168,92,0.18)" />
+        <Background variant={BackgroundVariant.Lines} gap={28} color="rgba(23,34,38,0.06)" />
       </ReactFlow>
     </div>
   );
