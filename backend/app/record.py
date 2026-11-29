@@ -22,6 +22,7 @@ from langgraph.checkpoint.memory import MemorySaver
 
 from app.config import NODE_NAMES, ModelSpec, load_settings
 from app.corpus import load_docs
+from app.cost import is_cloud_model
 from app.engine import Engine
 from app.guardrails import PayloadError
 from app.llm import LLMResult, OllamaLLM, probe_ollama
@@ -58,14 +59,29 @@ class CaptureLLM:
         return self.inner.embed(texts)
 
 
+def request_host(host: str) -> str:
+    """Hostname httpx will actually dial, after Unicode dots fold to ASCII."""
+    raw = host.strip()
+    if "://" not in raw:
+        raw = f"http://{raw}"
+    try:
+        parsed = httpx.URL(raw)
+    except httpx.InvalidURL as exc:
+        raise RecordError(f"OLLAMA_HOST is not a valid URL: {host}") from exc
+    return (parsed.host or "").strip().lower().rstrip(".")
+
+
 def assert_local_target(host: str, chat_model: str, embed_model: str) -> None:
-    if "ollama.com" in host.lower():
+    name = request_host(host)
+    if name == "ollama.com" or name.endswith(".ollama.com"):
         raise RecordError(
             "Recording is local only. Point OLLAMA_HOST at a local daemon, not Ollama Cloud."
         )
-    for name in (chat_model, embed_model):
-        if name.endswith(":cloud"):
-            raise RecordError(f"{name} is a cloud model name. Recording never calls Ollama Cloud.")
+    for model in (chat_model, embed_model):
+        if is_cloud_model(model):
+            raise RecordError(
+                f"{model.strip()} is a cloud model name. Recording never calls Ollama Cloud."
+            )
 
 
 def model_installed(models: list[dict], wanted: str) -> bool:
@@ -296,7 +312,7 @@ def trace_from_capture(
         if result is None:
             raise RecordError(f"{example['id']} did not call the local model for {node}.")
         cloud = result.provider == "cloud" or result.via == "ollama-cloud"
-        if cloud or result.model.endswith(":cloud"):
+        if cloud or is_cloud_model(result.model):
             raise RecordError(f"{example['id']} {node} tried to call Ollama Cloud.")
         llm[node] = result.content
         models[node] = (result.model, "local")

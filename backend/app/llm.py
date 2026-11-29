@@ -17,6 +17,7 @@ from dataclasses import dataclass
 import httpx
 
 from app.config import Settings
+from app.cost import is_cloud_model
 from app.facts import INCIDENT
 from app.parsing import parse_json
 from app.policy import (
@@ -60,7 +61,7 @@ def route_chat(settings: Settings, model: str, provider: str) -> tuple[str, dict
             {"Authorization": f"Bearer {settings.ollama_api_key}"},
             "ollama-cloud",
         )
-    if model.endswith(":cloud"):
+    if is_cloud_model(model):
         # A signed-in local daemon routes names such as gpt-oss:20b:cloud.
         # The daemon holds the login. The call is still billed by Ollama.
         return settings.ollama_host, {}, "local-daemon"
@@ -118,7 +119,7 @@ class OllamaLLM:
 
     def embed(self, texts: list[str]) -> tuple[list[list[float]], int]:
         spec = self.settings.embed
-        if spec.provider == "cloud" or spec.model.endswith(":cloud"):
+        if spec.provider == "cloud" or is_cloud_model(spec.model):
             raise ModelError(
                 "Ollama Cloud has no embedding models. "
                 "Keep EMBED_PROVIDER=local and EMBED_MODEL=nomic-embed-text."

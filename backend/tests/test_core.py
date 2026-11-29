@@ -181,8 +181,40 @@ def test_payload_caps_and_cloud_suffix_billing():
     assert is_billed("qwen3:4b", "local") is False
     assert is_billed("gpt-oss:20b", "cloud") is True
     assert is_billed("gpt-oss:20b:cloud", "local") is True
+    assert is_billed("gpt-oss:20b:CLOUD", "local") is True
+    assert is_billed("gpt-oss:20b:cloud ", "local") is True
+    assert is_billed("gpt-oss:20b-cloud", "local") is True
+    assert is_billed("gpt-oss:20b:latest-cloud", "local") is True
     assert cost_usd(False, 1800, 320, 0.10, 0.40) == 0
     assert cost_usd(True, 1800, 320, 0.10, 0.40) == pytest.approx(0.000308)
+
+
+def test_respond_keeps_billed_usage_when_the_reference_is_missing():
+    class OmitReference(ScriptedLLM):
+        def complete(self, **kwargs):
+            result = super().complete(**kwargs)
+            if kwargs["node"] == "respond":
+                result.content = "Recorded, without the ledger reference."
+                result.model = "gpt-oss:20b"
+                result.provider = "cloud"
+                result.via = "ollama-cloud"
+                result.input_tokens = 1800
+                result.output_tokens = 320
+            return result
+
+    request = TRACES["sla-credit"]["request"]
+    outcome, _events, _calls = _run(
+        request,
+        decision={"action": "approve"},
+        llm=OmitReference(),
+        demo=False,
+    )
+    respond = [row for row in outcome.state["usages"] if row["node"] == "respond"]
+    assert len(respond) == 1
+    assert respond[0]["cost_usd"] == pytest.approx(0.000308)
+    assert respond[0]["provider"] == "cloud"
+    assert "QH-" in outcome.response
+    assert "without the ledger" not in outcome.response
 
 
 def test_hybrid_trace_bills_only_the_cloud_node():

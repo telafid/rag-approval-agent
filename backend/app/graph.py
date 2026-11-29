@@ -366,8 +366,8 @@ def _respond(state: State, config: RunnableConfig) -> dict:
             )
             if state["tool_result"]["reference"] in result.content:
                 text = result.content.strip()
-            else:
-                usage = None
+            # A reply that drops the ledger reference is not shown, but the
+            # call already happened. Keep its usage so a billed respond is metered.
         except ModelError:
             usage = None
             text = render_completion(state)

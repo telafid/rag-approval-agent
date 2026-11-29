@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from app.cost import is_cloud_model
+
 RECORDED_PATH = Path(__file__).resolve().parent / "data" / "recorded_traces.json"
 RECORDED_LABEL = "recorded from real local runs"
 HYBRID_LABEL = "scripted hybrid — cloud is not called"
@@ -75,7 +77,7 @@ def normalize_trace(raw: dict, header: dict | None = None) -> dict:
         if node not in models or node not in tokens:
             raise TraceFileError(f"{example_id} is missing {node}.")
         model, provider = models[node]
-        if provider != "local" or model.endswith(":cloud"):
+        if provider != "local" or is_cloud_model(model):
             raise TraceFileError(
                 f"{example_id} {node} must be a local model. Recording does not call Ollama Cloud."
             )
@@ -88,7 +90,7 @@ def normalize_trace(raw: dict, header: dict | None = None) -> dict:
     embed = raw.get("embed")
     if not isinstance(embed, dict) or embed.get("provider") != "local":
         raise TraceFileError(f"{example_id} embeddings must stay on a local model.")
-    if str(embed.get("model", "")).endswith(":cloud"):
+    if is_cloud_model(str(embed.get("model", ""))):
         raise TraceFileError(f"{example_id} embeddings cannot use a :cloud model.")
     provenance = raw.get("provenance") if isinstance(raw.get("provenance"), dict) else {}
     digests = provenance.get("model_digests")

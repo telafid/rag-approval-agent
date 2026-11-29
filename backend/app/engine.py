@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from langgraph.types import Command
 
 from app.config import Settings
-from app.cost import is_billed
+from app.cost import is_billed, is_cloud_model
 from app.graph import build_graph
 from app.llm import ModelError
 from app.tools import ToolError
@@ -69,7 +69,7 @@ def _via(demo: bool, provider: str, model: str) -> str:
         return "replay"
     if provider == "cloud":
         return "ollama-cloud"
-    if model.endswith(":cloud"):
+    if is_cloud_model(model):
         return "local-daemon"
     return "local"
 
@@ -159,7 +159,7 @@ class Engine:
                     "Cloud is optional and billed per token."
                 )
         embed = self.settings.embed
-        if embed.provider == "cloud" or embed.model.endswith(":cloud"):
+        if embed.provider == "cloud" or is_cloud_model(embed.model):
             raise ModelError(
                 "Ollama Cloud has no embedding models. Keep embeddings on local nomic-embed-text."
             )

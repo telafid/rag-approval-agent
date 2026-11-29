@@ -108,7 +108,7 @@ export NODE_REASON_PROVIDER=cloud
 
 The client calls the native API at `https://ollama.com/api` with `Authorization: Bearer $OLLAMA_API_KEY`. The same key works against the OpenAI-compatible base `https://ollama.com/v1`. This repo stays on the native API so prompt and completion token counts are available. Cloud models do not receive `format: json` (Cloud has no structured outputs); local classify, grade, and propose do.
 
-A signed-in local Ollama can also run a Cloud model by name, for example `NODE_REASON_MODEL=gpt-oss:20b:cloud` with `NODE_REASON_PROVIDER=local`. The daemon routes that name, and Ollama still bills it. The dashboard treats a `:cloud` suffix as billed. Embeddings refuse both `EMBED_PROVIDER=cloud` and a `:cloud` embedding name, because Cloud has no embedding models.
+A signed-in local Ollama can also run a Cloud model by name, for example `NODE_REASON_MODEL=gpt-oss:20b:cloud` with `NODE_REASON_PROVIDER=local`. The daemon routes that name, and Ollama still bills it. The dashboard treats a cloud tag as billed after trimming and case folding, including a `-cloud` tag such as `gpt-oss:20b-cloud`. Embeddings refuse both `EMBED_PROVIDER=cloud` and a cloud embedding name, because Cloud has no embedding models.
 
 Local models display as **$0.00**. A cloud or `:cloud` model shows a notional cost from `CLOUD_PRICE_INPUT_PER_MTOK` and `CLOUD_PRICE_OUTPUT_PER_MTOK` (defaults `0.10` and `0.40` USD per million tokens). Those defaults are placeholders so the meter has a rate. They are not Ollama's prices. Set them from your own invoice. Demo playback of the hybrid trace uses the same formula and does not contact the network.
 
@@ -116,7 +116,7 @@ Local models display as **$0.00**. A cloud or `:cloud` model shows a notional co
 
 `make record` replaces the four local demo examples with runs from your Ollama daemon. It checks that the daemon answers `GET $OLLAMA_HOST/api/tags`, pulls `qwen3:4b` and `nomic-embed-text` when they are missing, runs each example through the real graph, and resolves the checkpoint itself: SLA credit and the plan upgrade are approved, account deletion is edited (grace days move to 45), and the refund is rejected. The JSON is written to `backend/app/data/recorded_traces.json`. Demo mode then replays those texts. Each trace is marked `recorded from real local runs`, with the UTC date, a hardware note, and the model digests from `/api/tags`.
 
-Recording is local only. It will not call `ollama.com`, and it refuses a model name that ends in `:cloud`. The hybrid export stays the scripted example, labeled as such, so the dashboard can still show a notional cloud line without a billed call. Playback still stops at the approval panel. The stored decision only records which variant was exercised.
+Recording is local only. It refuses `ollama.com`, including a host whose dot is a Unicode lookalike that httpx folds back to that name, and it refuses a cloud model name (`:cloud` in any case, with surrounding space, or a `-cloud` tag). The hybrid export stays the scripted example, labeled as such, so the dashboard can still show a notional cloud line without a billed call. Playback still stops at the approval panel. The stored decision only records which variant was exercised.
 
 ```bash
 make record

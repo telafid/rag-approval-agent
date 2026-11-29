@@ -3,8 +3,18 @@
 from __future__ import annotations
 
 
+def is_cloud_model(model: str) -> bool:
+    """A cloud name is a :cloud tag, in any case, or an Ollama -cloud tag.
+
+    Surrounding space is ignored. ``gpt-oss:20b:CLOUD``, ``gpt-oss:20b-cloud``,
+    and ``gpt-oss:20b:latest-cloud`` are all billed names.
+    """
+    labels = model.strip().casefold().split(":")
+    return any(label == "cloud" or label.endswith("-cloud") for label in labels if label)
+
+
 def is_billed(model: str, provider: str) -> bool:
-    return provider == "cloud" or model.endswith(":cloud")
+    return provider == "cloud" or is_cloud_model(model)
 
 
 def cost_usd(

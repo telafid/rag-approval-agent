@@ -20,6 +20,7 @@ from app.record import (
     hardware_note,
     record_one,
     recording_settings,
+    run_record,
     trace_from_capture,
     wsl_hint,
 )
@@ -56,13 +57,37 @@ def _engine(ids: list[str]) -> tuple[Engine, CaptureLLM]:
     return engine, capture
 
 
-def test_recording_refuses_cloud_targets():
+def test_recording_refuses_cloud_targets(monkeypatch, tmp_path):
     with pytest.raises(RecordError, match="local only"):
         assert_local_target("https://ollama.com", "qwen3:4b", "nomic-embed-text")
-    with pytest.raises(RecordError, match="cloud model"):
-        assert_local_target("http://127.0.0.1:11434", "gpt-oss:20b:cloud", "nomic-embed-text")
+    for host in ("https://ollama。com", "https://ollama．com", "https://ollama｡com"):
+        with pytest.raises(RecordError, match="local only"):
+            assert_local_target(host, "qwen3:4b", "nomic-embed-text")
+    for name in (
+        "gpt-oss:20b:cloud",
+        "gpt-oss:20b:CLOUD",
+        "gpt-oss:20b:cloud ",
+        "gpt-oss:20b:cloud\n",
+        "gpt-oss:20b-cloud",
+        "gpt-oss:20b:latest-cloud",
+    ):
+        with pytest.raises(RecordError, match="cloud model"):
+            assert_local_target("http://127.0.0.1:11434", name, "nomic-embed-text")
     with pytest.raises(RecordError, match="cloud model"):
         assert_local_target("http://127.0.0.1:11434", "qwen3:4b", "nomic-embed-text:cloud")
+
+    def refuse_probe(host: str, timeout: float = 0.6) -> bool:
+        raise AssertionError(host)
+
+    monkeypatch.setattr("app.record.probe_ollama", refuse_probe)
+    with pytest.raises(RecordError, match="local only"):
+        run_record(
+            host="https://ollama。com",
+            chat_model="qwen3:4b",
+            embed_model="nomic-embed-text",
+            hardware="test",
+            output=tmp_path / "recorded.json",
+        )
 
 
 def test_recording_settings_ignore_cloud_env(monkeypatch):
@@ -206,6 +231,39 @@ def test_tfidf_fallback_is_not_saved_as_a_real_run():
             event["usage"]["model"] = "tfidf"
             event["usage"]["via"] = "tfidf"
     with pytest.raises(RecordError, match="TF-IDF"):
+        trace_from_capture(
+            example,
+            capture=capture,
+            events=events,
+            decision={"action": "approve"},
+            embed_model="nomic-embed-text",
+        )
+
+
+def test_capture_refuses_a_disguised_cloud_name():
+    example = scripted_catalog()["sla-credit"]
+    capture = CaptureLLM(ScriptedLLM())
+    for node in CHAT:
+        capture.calls[node] = LLMResult(
+            content="{}",
+            model="gpt-oss:20b:CLOUD",
+            provider="local",
+            via="local",
+            input_tokens=1,
+            output_tokens=1,
+        )
+    events = [
+        {
+            "type": "chunks",
+            "chunks": [{"id": "sla-credits", "score": 0.9}],
+        },
+        {
+            "type": "node_end",
+            "node": "retrieve",
+            "usage": {"model": "nomic-embed-text", "via": "local", "input_tokens": 4},
+        },
+    ]
+    with pytest.raises(RecordError, match="Ollama Cloud"):
         trace_from_capture(
             example,
             capture=capture,
