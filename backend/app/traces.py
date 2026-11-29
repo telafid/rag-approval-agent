@@ -370,7 +370,7 @@ def _build() -> dict[str, dict]:
         "hybrid-export": {
             "id": "hybrid-export",
             "title": "Hybrid export",
-            "blurb": "Local SLMs, with reasoning recorded as gpt-oss:20b on Ollama Cloud.",
+            "blurb": "Scripted hybrid. Reasoning is labeled gpt-oss:20b. Cloud is not called.",
             "request": "Export current pages for CEDAR-2 as Markdown, without older versions.",
             "hybrid": True,
             "models": {
@@ -434,12 +434,30 @@ def _build() -> dict[str, dict]:
     }
 
 
-TRACES = _build()
+def scripted_catalog() -> dict[str, dict]:
+    """Hand-written traces. Recording never rewrites the hybrid one."""
+    from app.trace_store import annotate_scripted
+
+    return annotate_scripted(_build())
+
+
+def load_traces() -> dict[str, dict]:
+    from app.trace_store import RECORDED_PATH, merge_recorded, read_recorded
+
+    catalog = scripted_catalog()
+    payload = read_recorded(RECORDED_PATH)
+    if payload is None:
+        return catalog
+    return merge_recorded(catalog, payload)
+
+
+TRACES = load_traces()
 
 
 def list_examples() -> list[dict]:
     examples = []
     for trace in TRACES.values():
+        provenance = trace.get("provenance") or {}
         examples.append(
             {
                 "id": trace["id"],
@@ -447,6 +465,8 @@ def list_examples() -> list[dict]:
                 "blurb": trace["blurb"],
                 "request": trace["request"],
                 "hybrid": trace["hybrid"],
+                "origin": trace.get("origin", "scripted"),
+                "provenance_label": provenance.get("label", "scripted"),
                 "models": {
                     node: {"model": model, "provider": provider}
                     for node, (model, provider) in trace["models"].items()

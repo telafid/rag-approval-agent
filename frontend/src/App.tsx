@@ -112,7 +112,16 @@ export function App() {
               {config.ollama_reachable ? "Local Ollama reachable" : "No local daemon"}
             </span>
           )}
-          {selected?.hybrid && <span className="pill warn">Hybrid trace · cloud is not called</span>}
+          {selected?.origin === "recorded" && (
+            <span className="pill on" data-testid="provenance-pill">
+              {selected.provenance_label || "recorded from real local runs"}
+            </span>
+          )}
+          {selected?.hybrid && (
+            <span className="pill warn" data-testid="hybrid-pill">
+              Scripted hybrid · cloud is not called
+            </span>
+          )}
         </div>
       </header>
 

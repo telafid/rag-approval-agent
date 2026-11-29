@@ -105,6 +105,8 @@ export interface Example {
   blurb: string;
   request: string;
   hybrid: boolean;
+  origin?: "recorded" | "scripted";
+  provenance_label?: string;
 }
 
 export interface PublicConfig {

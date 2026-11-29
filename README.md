@@ -18,7 +18,7 @@ The clip is demo mode: recorded traces, local small models, no API key, and no c
 | Recorded | ![Complete](docs/screenshots/04-complete.png) |
 | Optional hybrid trace | ![Hybrid](docs/screenshots/05-hybrid.png) |
 
-The hybrid trace is the only recorded run that names a cloud model (`gpt-oss:20b` on the reason node). Playing it does not call Ollama Cloud and does not bill you. The dollar figure is a notional cost from the rates in your environment. Embeddings in that trace stay on local `nomic-embed-text`.
+The hybrid trace is scripted. It is the only example that names a cloud model (`gpt-oss:20b` on the reason node). Playing it does not call Ollama Cloud and does not bill you. The dollar figure is a notional cost from the rates in your environment. Embeddings in that trace stay on local `nomic-embed-text`. `make record` does not replace it.
 
 ## Architecture
 
@@ -108,6 +108,36 @@ A signed-in local Ollama can also run a Cloud model by name, for example `NODE_R
 
 Local models display as **$0.00**. A cloud or `:cloud` model shows a notional cost from `CLOUD_PRICE_INPUT_PER_MTOK` and `CLOUD_PRICE_OUTPUT_PER_MTOK` (defaults `0.10` and `0.40` USD per million tokens). Those defaults are placeholders so the meter has a rate. They are not Ollama's prices. Set them from your own invoice. Demo playback of the hybrid trace uses the same formula and does not contact the network.
 
+## Record real traces (WSL2 + GPU)
+
+`make record` replaces the four local demo examples with runs from your Ollama daemon. It checks that the daemon answers `GET $OLLAMA_HOST/api/tags`, pulls `qwen3:4b` and `nomic-embed-text` when they are missing, runs each example through the real graph, and resolves the checkpoint itself: SLA credit and the plan upgrade are approved, account deletion is edited (grace days move to 45), and the refund is rejected. The JSON is written to `backend/app/data/recorded_traces.json`. Demo mode then replays those texts. Each trace is marked `recorded from real local runs`, with the UTC date, a hardware note, and the model digests from `/api/tags`.
+
+Recording is local only. It will not call `ollama.com`, and it refuses a model name that ends in `:cloud`. The hybrid export stays the scripted example, labeled as such, so the dashboard can still show a notional cloud line without a billed call. Playback still stops at the approval panel. The stored decision only records which variant was exercised.
+
+```bash
+make record
+# same thing, with overrides
+cd backend
+OLLAMA_HOST=http://127.0.0.1:11434 \
+RECORD_MODEL=qwen3:4b \
+RECORD_EMBED_MODEL=nomic-embed-text \
+RECORD_HARDWARE="WSL2 Ubuntu, NVIDIA RTX 4090" \
+python3 -m app.record
+```
+
+`RECORD_MODEL` and `RECORD_EMBED_MODEL` override the pulled models. `RECORD_OUT` changes the output path.
+
+Ollama inside WSL uses `OLLAMA_HOST=http://127.0.0.1:11434`. If Ollama is the Windows app, try that same address first (WSL localhost forwarding). When it does not answer, set `OLLAMA_HOST` to `http://<nameserver>:11434`, using the nameserver from `/etc/resolv.conf`, and on Windows set `OLLAMA_HOST=0.0.0.0:11434` before restarting Ollama so the Windows listener is reachable from WSL.
+
+The recorder is a CPU client. The GPU belongs to the Ollama process. To run that process in Docker on WSL2, install the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), then:
+
+```bash
+docker compose -f docker-compose.gpu.yml up -d
+OLLAMA_HOST=http://127.0.0.1:11434 make record
+```
+
+Commit `recorded_traces.json` when you want the published demo to play those runs. Until that file exists, demo mode keeps the hand-written local traces.
+
 ## Configuration
 
 Copy `.env.example` if you want a file. Compose reads the variables from the shell and does not require that file. The API never returns `OLLAMA_API_KEY`.
@@ -128,6 +158,10 @@ Copy `.env.example` if you want a file. Compose reads the variables from the she
 | `OLLAMA_NUM_CTX` | `4096` | Context window sent to local chat |
 | `OLLAMA_TIMEOUT_S` | `180` | HTTP timeout for a model call |
 | `APPROVAL_TIMEOUT_S` | `3600` | How long a run waits at the checkpoint |
+| `RECORD_MODEL` | `qwen3:4b` | Chat model for `make record`. Local only |
+| `RECORD_EMBED_MODEL` | `nomic-embed-text` | Embedding model for `make record` |
+| `RECORD_HARDWARE` | auto | Hardware note stored on recorded traces |
+| `RECORD_OUT` | `backend/app/data/recorded_traces.json` | Where `make record` writes |
 
 ## Guardrails
 
