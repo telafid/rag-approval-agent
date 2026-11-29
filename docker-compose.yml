@@ -1,0 +1,46 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    environment:
+      DEMO_MODE: ${DEMO_MODE:-1}
+      DEMO_PACE: ${DEMO_PACE:-1}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      OLLAMA_CLOUD_HOST: ${OLLAMA_CLOUD_HOST:-https://ollama.com}
+      OLLAMA_API_KEY: ${OLLAMA_API_KEY:-}
+      CLOUD_PRICE_INPUT_PER_MTOK: ${CLOUD_PRICE_INPUT_PER_MTOK:-0.10}
+      CLOUD_PRICE_OUTPUT_PER_MTOK: ${CLOUD_PRICE_OUTPUT_PER_MTOK:-0.40}
+      NODE_CLASSIFY_MODEL: ${NODE_CLASSIFY_MODEL:-qwen3:4b}
+      NODE_CLASSIFY_PROVIDER: ${NODE_CLASSIFY_PROVIDER:-local}
+      NODE_GRADE_MODEL: ${NODE_GRADE_MODEL:-qwen3:4b}
+      NODE_GRADE_PROVIDER: ${NODE_GRADE_PROVIDER:-local}
+      NODE_REASON_MODEL: ${NODE_REASON_MODEL:-qwen3:4b}
+      NODE_REASON_PROVIDER: ${NODE_REASON_PROVIDER:-local}
+      NODE_PROPOSE_MODEL: ${NODE_PROPOSE_MODEL:-qwen3:4b}
+      NODE_PROPOSE_PROVIDER: ${NODE_PROPOSE_PROVIDER:-local}
+      NODE_RESPOND_MODEL: ${NODE_RESPOND_MODEL:-qwen3:4b}
+      NODE_RESPOND_PROVIDER: ${NODE_RESPOND_PROVIDER:-local}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+      EMBED_PROVIDER: ${EMBED_PROVIDER:-local}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 8s
+  web:
+    build:
+      context: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy

@@ -1,0 +1,10 @@
+source: https://github.com/cursor/plugins
+path: pstack
+commit: 9e278fe4d4ecd8bfe98b1b79bf4be662efb338cc
+version: 0.15.48
+license: MIT
+license_file: .cursor/skills/LICENSE
+copyright: Copyright (c) 2026 Lauren Tan
+skills: .cursor/skills/<skill>/SKILL.md
+agents: .cursor/agents/poteto-agent.md, .cursor/agents/comment-sicko.md
+omitted: user-level model rule (~/.cursor/rules/pstack-models.mdc). /setup-pstack writes that per developer.

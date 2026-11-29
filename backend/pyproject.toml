@@ -1,0 +1,24 @@
+[project]
+name = "telafid-rag"
+version = "0.1.0"
+description = "Approval-gated RAG agent. Quillharbor corpus is fictional."
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["app", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/prompts.py" = ["E501"]
+"app/traces.py" = ["E501"]

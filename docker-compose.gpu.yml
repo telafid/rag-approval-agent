@@ -1,0 +1,17 @@
+# Ollama with the NVIDIA GPU. The Python app does not need a GPU; the daemon does.
+# On WSL2, install the NVIDIA Container Toolkit, then:
+#   docker compose -f docker-compose.gpu.yml up -d
+#   OLLAMA_HOST=http://127.0.0.1:11434 make record
+services:
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    gpus: all
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+
+volumes:
+  ollama:
