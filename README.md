@@ -76,7 +76,7 @@ The board is a daylight review desk: Public Sans, a magenta correction line on t
 
 Agent workflows from [pstack](https://github.com/cursor/plugins/tree/main/pstack) 0.15.48 (MIT, Lauren Tan, commit in `.cursor/skills/PSTACK_VERSION`) and [Impeccable](https://github.com/pbakaus/impeccable) 4.12.0 (Apache-2.0, Paul Bakaus, commit in `.cursor/skills/IMPECCABLE_VERSION`) live under `.cursor/skills/`. `/setup-pstack` still writes each developer's model choices to `~/.cursor/rules/pstack-models.mdc`, which is not part of this repo.
 
-`DEMO_MODE=auto` (the default outside Compose) probes `GET $OLLAMA_HOST/api/tags`. If that fails, the process serves the recorded traces. `DEMO_MODE=1` forces the replay. `DEMO_MODE=0` forces a live run and fails with a clear error when Ollama is down.
+`DEMO_MODE=auto` (the default outside Compose) probes `GET $OLLAMA_HOST/api/tags`. If that fails, the process serves the recorded traces. `DEMO_MODE=1` forces the replay and does not probe, even when `OLLAMA_HOST` points at `ollama.com`. `DEMO_MODE=0` forces a live run and fails with a clear error when Ollama is down.
 
 ## Models
 

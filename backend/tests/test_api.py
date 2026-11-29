@@ -80,3 +80,19 @@ def test_auto_mode_without_a_daemon_selects_demo(monkeypatch):
     monkeypatch.setenv("OLLAMA_HOST", "http://127.0.0.1:9")
     app = create_app()
     assert app.state.manager.mode == "demo"
+
+
+def test_forced_demo_does_not_probe_even_a_cloud_host(monkeypatch):
+    calls: list[str] = []
+
+    def record(host: str, timeout: float = 0.6) -> bool:
+        calls.append(host)
+        return True
+
+    monkeypatch.setattr("app.main.probe_ollama", record)
+    monkeypatch.setenv("DEMO_MODE", "1")
+    monkeypatch.setenv("OLLAMA_HOST", "https://ollama.com")
+    app = create_app()
+    assert app.state.manager.mode == "demo"
+    assert app.state.ollama_reachable is False
+    assert calls == []

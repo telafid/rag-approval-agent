@@ -31,8 +31,12 @@ class DecisionIn(BaseModel):
     reason: str | None = None
 
 
+def forced_demo(demo_mode: str) -> bool:
+    return demo_mode in {"1", "true", "yes", "on"}
+
+
 def decide_mode(demo_mode: str, reachable: bool) -> str:
-    if demo_mode in {"1", "true", "yes", "on"}:
+    if forced_demo(demo_mode):
         return "demo"
     if demo_mode in {"0", "false", "no", "off"}:
         return "live"
@@ -41,7 +45,12 @@ def decide_mode(demo_mode: str, reachable: bool) -> str:
 
 def create_app() -> FastAPI:
     settings = load_settings()
-    reachable = probe_ollama(settings.ollama_host)
+    # A forced replay must not touch Ollama, including a host set to ollama.com.
+    # Auto and live still probe so a missing daemon can fall back to the traces.
+    if forced_demo(settings.demo_mode):
+        reachable = False
+    else:
+        reachable = probe_ollama(settings.ollama_host)
     mode = decide_mode(settings.demo_mode, reachable)
     docs = load_docs()
     if mode == "live":
