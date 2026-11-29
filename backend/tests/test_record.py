@@ -117,6 +117,49 @@ def test_hardware_note_keeps_an_explicit_note():
     assert hardware_note("WSL2 Ubuntu, NVIDIA RTX 4090") == "WSL2 Ubuntu, NVIDIA RTX 4090"
 
 
+def test_cloud_tag_does_not_supply_the_local_digest():
+    pulled: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/pull":
+            pulled.append(json.loads(request.content.decode())["name"])
+            return httpx.Response(200, text='{"status": "success"}\n')
+        return httpx.Response(
+            200,
+            json={
+                "models": [
+                    {"name": "qwen3:4b:cloud", "digest": "sha256:fromcloud"},
+                    {"name": "qwen3:4b", "digest": "sha256:reallocal"},
+                    {"name": "nomic-embed-text:latest", "digest": "sha256:embed"},
+                ]
+            },
+        )
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    digests = ensure_models(client, "http://127.0.0.1:11434", ["qwen3:4b", "nomic-embed-text"])
+    assert pulled == []
+    assert digests == {"qwen3:4b": "sha256:reallocal", "nomic-embed-text": "sha256:embed"}
+
+
+def test_only_a_cloud_tag_still_pulls_the_local_model():
+    state = {"pulled": False}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/api/pull":
+            assert json.loads(request.content.decode())["name"] == "qwen3:4b"
+            state["pulled"] = True
+            return httpx.Response(200, text='{"status": "success"}\n')
+        models = [{"name": "qwen3:4b:cloud", "digest": "sha256:fromcloud"}]
+        if state["pulled"]:
+            models.append({"name": "qwen3:4b", "digest": "sha256:reallocal"})
+        return httpx.Response(200, json={"models": models})
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    digests = ensure_models(client, "http://127.0.0.1:11434", ["qwen3:4b"])
+    assert state["pulled"] is True
+    assert digests == {"qwen3:4b": "sha256:reallocal"}
+
+
 def test_pulls_a_missing_local_model_and_keeps_the_digest():
     state = {"pulled": False}
 

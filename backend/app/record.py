@@ -88,13 +88,29 @@ def model_installed(models: list[dict], wanted: str) -> bool:
     return find_model(models, wanted) is not None
 
 
-def find_model(models: list[dict], wanted: str) -> dict | None:
-    for item in models:
-        tags = [item.get("name"), item.get("model")]
-        for tag in tags:
-            if isinstance(tag, str) and (tag == wanted or tag.startswith(f"{wanted}:")):
-                return item
+def _local_tag(tag: object, wanted: str) -> str | None:
+    if not isinstance(tag, str) or is_cloud_model(tag):
+        return None
+    if tag == wanted:
+        return "exact"
+    # Ollama lists an untagged name as name:latest. A longer tag such as
+    # qwen3:4b:cloud shares the prefix and is a different model.
+    if tag == f"{wanted}:latest":
+        return "latest"
     return None
+
+
+def find_model(models: list[dict], wanted: str) -> dict | None:
+    exact = None
+    latest = None
+    for item in models:
+        for tag in (item.get("name"), item.get("model")):
+            kind = _local_tag(tag, wanted)
+            if kind == "exact":
+                exact = item
+            elif kind == "latest" and latest is None:
+                latest = item
+    return exact or latest
 
 
 def fetch_tags(client: httpx.Client, host: str) -> list[dict]:
